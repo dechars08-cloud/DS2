@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แดชบอร์ดลูกค้า</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Noto Sans Thai', sans-serif;
+            background-color: #f1f5f9;
+        }
+        .message-box {
+            position: fixed;
+            top: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 1rem 2rem;
+            border-radius: 0.5rem;
+            color: white;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out;
+        }
+        .message-box.show {
+            opacity: 1;
+        }
+        .message-box.success {
+            background-color: #10b981;
+        }
+        .message-box.error {
+            background-color: #ef4444;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+    <div class="message-box" id="messageBox"></div>
+
+    <div class="container mx-auto">
+        <header class="text-center mb-10">
+            <h1 class="text-3xl sm:text-4xl font-bold text-gray-800 mb-2">แดชบอร์ดข้อมูลลูกค้า</h1>
+            <p class="text-gray-500 text-lg">สรุปข้อมูลเชิงลึกพฤติกรรมผู้บริโภค</p>
+        </header>
+
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+            <div class="bg-white p-6 rounded-2xl shadow-md flex flex-col justify-between">
+                <h2 class="text-xl font-semibold text-gray-600 mb-2">จำนวนลูกค้าทั้งหมด</h2>
+                <div class="flex items-end justify-between">
+                    <span id="totalUsers" class="text-5xl font-bold text-indigo-600">--</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-indigo-400 opacity-50" viewBox="0 0 20 20" fill="currentColor">
+                      <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd" />
+                    </svg>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-md flex flex-col justify-between">
+                <h2 class="text-xl font-semibold text-gray-600 mb-2">คะแนนความพึงพอใจเฉลี่ย</h2>
+                <div class="flex items-end justify-between">
+                    <span id="avgSatisfaction" class="text-5xl font-bold text-emerald-600">--</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-emerald-400 opacity-50" viewBox="0 0 20 20" fill="currentColor">
+                      <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v5.586l-2.293-2.293a1 1 0 00-1.414 1.414l4 4a1 1 0 001.414 0l4-4a1 1 0 00-1.414-1.414L11 12.586V7z" clip-rule="evenodd" />
+                    </svg>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-md flex flex-col justify-between">
+                <h2 class="text-xl font-semibold text-gray-600 mb-2">ยอดใช้จ่ายเฉลี่ย</h2>
+                <div class="flex items-end justify-between">
+                    <span id="avgSpending" class="text-5xl font-bold text-orange-600">--</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-orange-400 opacity-50" viewBox="0 0 20 20" fill="currentColor">
+                      <path d="M4 4a2 2 0 00-2 2v6a2 2 0 002 2h8a2 2 0 002-2V8a2 2 0 00-2-2h-1.172a2 2 0 01-1.414-.586L9.172 3.414A2 2 0 007.758 3H4zm8 10a2 2 0 01-2 2H4a2 2 0 01-2-2v-6h12v6z" />
+                    </svg>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-md flex flex-col justify-between">
+                <h2 class="text-xl font-semibold text-gray-600 mb-2">อายุเฉลี่ย</h2>
+                <div class="flex items-end justify-between">
+                    <span id="avgAge" class="text-5xl font-bold text-blue-600">--</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-blue-400 opacity-50" viewBox="0 0 20 20" fill="currentColor">
+                      <path d="M10 2a8 8 0 100 16 8 8 0 000-16zm-2 5a1 1 0 011-1h2a1 1 0 110 2h-2a1 1 0 01-1-1zm0 4a1 1 0 011-1h2a1 1 0 110 2h-2a1 1 0 01-1-1z" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- Platform Chart and Table -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-10">
+            <div class="bg-white p-6 rounded-2xl shadow-md lg:col-span-1">
+                <h2 class="text-xl font-semibold text-gray-600 text-center mb-4">จำนวนลูกค้าตามแพลตฟอร์ม</h2>
+                <div class="chart-container" style="height: 350px;">
+                    <canvas id="platformChart"></canvas>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-md lg:col-span-2">
+                <h2 class="text-xl font-semibold text-gray-600 text-center mb-4">ยอดใช้จ่ายเฉลี่ยต่อเดือน</h2>
+                <div class="chart-container" style="height: 350px;">
+                    <canvas id="spendingChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filterable Table -->
+        <div class="bg-white p-6 rounded-2xl shadow-md">
+            <div class="flex flex-col sm:flex-row items-center justify-between mb-4">
+                <h2 class="text-2xl font-semibold text-gray-700 mb-2 sm:mb-0">ข้อมูลลูกค้าทั้งหมด</h2>
+                <div class="flex flex-col sm:flex-row gap-2 sm:gap-4 w-full sm:w-auto">
+                    <input type="text" id="urlInput" placeholder="ใส่ URL ของไฟล์ CSV..." class="w-full sm:w-80 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-150">
+                    <button id="loadUrlButton" class="bg-blue-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-600 transition-colors duration-200">
+                        ดึงข้อมูลจาก URL
+                    </button>
+                    <input type="text" id="searchInput" placeholder="ค้นหาข้อมูล..." class="w-full sm:w-auto px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-150">
+                </div>
+            </div>
+            
+            <div class="overflow-x-auto rounded-lg border border-gray-200">
+                <table id="customerTable" class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">รหัสลูกค้า</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">อายุ</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">เพศ</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ระดับรายได้</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">การศึกษา</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ที่ตั้ง</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ความถี่ช้อปปิ้ง</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">แพลตฟอร์ม</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ยอดใช้จ่ายเฉลี่ย</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">วิธีชำระเงิน</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">หมวดหมู่สินค้า</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">คะแนนความพึงพอใจ</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">โอกาสแนะนำ</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">วันที่ซื้อล่าสุด (วัน)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="bg-white divide-y divide-gray-200">
+                        <!-- Table data will be populated here by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Updated URL to a working location for the sample data
+            const initialDataUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRX-u8PskMUH1JSc-vP0PWolZwJ5jr1AfVdk2IRjRY_8vUU9XM3tQf_5F3gzKMLbJHJsqrGmOhah2Nv/pub?gid=2029748063&single=true&output=csv';
+            
+            // Function to parse CSV data
+            function parseCSV(csv) {
+                const lines = csv.trim().split('\n');
+                const headers = lines[0].split(',').map(h => h.trim());
+                const data = lines.slice(1).map(line => {
+                    const values = line.split(',').map(v => v.trim());
+                    const obj = {};
+                    headers.forEach((header, i) => {
+                        obj[header] = values[i];
+                        if (!isNaN(values[i]) && values[i].length > 0) {
+                            obj[header] = parseFloat(values[i]);
+                        }
+                    });
+                    return obj;
+                });
+                return data;
+            }
+
+            let myCharts = {}; // Object to hold chart instances
+            const messageBox = document.getElementById('messageBox');
+
+            // Function to show a temporary message box
+            function showMessage(message, type) {
+                messageBox.textContent = message;
+                messageBox.className = `message-box show ${type}`;
+                setTimeout(() => {
+                    messageBox.className = `message-box ${type}`;
+                }, 3000);
+            }
+
+            // Function to destroy existing charts
+            function destroyCharts() {
+                if (myCharts.platformChart) myCharts.platformChart.destroy();
+                if (myCharts.spendingChart) myCharts.spendingChart.destroy();
+            }
+
+            // Main function to update the dashboard
+            function updateDashboard(data) {
+                // Destroy old chart instances before creating new ones
+                destroyCharts();
+                
+                // --- 1. KPI Cards ---
+                const totalUsers = data.length;
+                const avgSatisfaction = (data.reduce((sum, d) => sum + d.satisfaction_score, 0) / totalUsers).toFixed(2);
+                const avgSpending = (data.reduce((sum, d) => sum + d.avg_spending, 0) / totalUsers).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                const avgAge = (data.reduce((sum, d) => sum + d.age, 0) / totalUsers).toFixed(0);
+
+                document.getElementById('totalUsers').textContent = totalUsers;
+                document.getElementById('avgSatisfaction').textContent = avgSatisfaction;
+                document.getElementById('avgSpending').textContent = `฿${avgSpending}`;
+                document.getElementById('avgAge').textContent = avgAge;
+
+                // --- 2. Platform Bar Chart ---
+                const platformCounts = data.reduce((acc, d) => {
+                    acc[d.preferred_platform] = (acc[d.preferred_platform] || 0) + 1;
+                    return acc;
+                }, {});
+                
+                const platformLabels = Object.keys(platformCounts);
+                const platformData = Object.values(platformCounts);
+                
+                const platformCtx = document.getElementById('platformChart').getContext('2d');
+                myCharts.platformChart = new Chart(platformCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: platformLabels,
+                        datasets: [{
+                            label: 'จำนวนลูกค้า',
+                            data: platformData,
+                            backgroundColor: '#4f46e5',
+                            borderRadius: 8,
+                            hoverBackgroundColor: '#6366f1'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            datalabels: {
+                                color: '#fff',
+                                font: { weight: 'bold' }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: { precision: 0 },
+                                title: { display: true, text: 'จำนวนลูกค้า' }
+                            },
+                            x: {
+                                grid: { display: false },
+                                title: { display: true, text: 'แพลตฟอร์ม' }
+                            }
+                        }
+                    },
+                    plugins: [ChartDataLabels]
+                });
+                
+                // --- 3. Spending Histogram Chart ---
+                const spendingValues = data.map(d => d.avg_spending);
+                const minSpending = Math.min(...spendingValues);
+                const maxSpending = Math.max(...spendingValues);
+                const binSize = (maxSpending - minSpending) / 5;
+                const bins = Array(5).fill(0).map((_, i) => ({
+                    start: Math.round(minSpending + i * binSize),
+                    end: Math.round(minSpending + (i + 1) * binSize),
+                    count: 0
+                }));
+                bins[bins.length - 1].end = Math.round(maxSpending);
+
+                spendingValues.forEach(spending => {
+                    for (let i = 0; i < bins.length; i++) {
+                        if (spending >= bins[i].start && spending <= bins[i].end) {
+                            bins[i].count++;
+                            break;
+                        }
+                    }
+                });
+
+                const spendingLabels = bins.map(bin => `฿${bin.start.toLocaleString()} - ฿${bin.end.toLocaleString()}`);
+                const spendingCounts = bins.map(bin => bin.count);
+
+                const spendingCtx = document.getElementById('spendingChart').getContext('2d');
+                myCharts.spendingChart = new Chart(spendingCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: spendingLabels,
+                        datasets: [{
+                            label: 'จำนวนลูกค้า',
+                            data: spendingCounts,
+                            backgroundColor: '#10b981',
+                            borderRadius: 8,
+                            hoverBackgroundColor: '#34d399'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            datalabels: {
+                                color: '#fff',
+                                font: { weight: 'bold' }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: { precision: 0 },
+                                title: { display: true, text: 'จำนวนลูกค้า' }
+                            },
+                            x: {
+                                grid: { display: false },
+                                title: { display: true, text: 'ช่วงยอดใช้จ่าย' }
+                            }
+                        }
+                    },
+                    plugins: [ChartDataLabels]
+                });
+
+                // --- 4. Filterable Table ---
+                const tableBody = document.getElementById('tableBody');
+                const searchInput = document.getElementById('searchInput');
+
+                function renderTable(dataToRender) {
+                    tableBody.innerHTML = '';
+                    dataToRender.forEach(d => {
+                        const row = document.createElement('tr');
+                        row.className = 'hover:bg-gray-100 transition-colors duration-150';
+                        row.innerHTML = `
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${d.customer_id}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${d.age}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${d.gender}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${d.income_level}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${d.education}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${d.location}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${d.shopping_frequency}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${d.preferred_platform}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">฿${d.avg_spending.toLocaleString()}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${d.payment_method}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${d.product_category}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${d.satisfaction_score}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${d.recommendation_likelihood}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${d.last_purchase_days}</td>
+                        `;
+                        tableBody.appendChild(row);
+                    });
+                }
+                
+                renderTable(data);
+                
+                searchInput.onkeyup = (e) => {
+                    const searchTerm = e.target.value.toLowerCase();
+                    const filteredData = data.filter(d => {
+                        return Object.values(d).some(value => 
+                            String(value).toLowerCase().includes(searchTerm)
+                        );
+                    });
+                    renderTable(filteredData);
+                };
+            }
+
+            // Function to fetch and process data from a URL
+            async function fetchDataFromUrl(url) {
+                try {
+                    showMessage('กำลังดึงข้อมูล...', 'success');
+                    const response = await fetch(url);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! Status: ${response.status}`);
+                    }
+                    const csvText = await response.text();
+                    const newData = parseCSV(csvText);
+                    updateDashboard(newData);
+                    showMessage('อัปเดตข้อมูลสำเร็จ!', 'success');
+                } catch (error) {
+                    console.error("Error fetching or processing data:", error);
+                    showMessage(`เกิดข้อผิดพลาด: ${error.message}`, 'error');
+                }
+            }
+
+            // Event listener for URL button
+            const urlInput = document.getElementById('urlInput');
+            const loadUrlButton = document.getElementById('loadUrlButton');
+
+            loadUrlButton.addEventListener('click', () => {
+                const url = urlInput.value;
+                if (url) {
+                    fetchDataFromUrl(url);
+                } else {
+                    showMessage('กรุณาใส่ URL ของไฟล์ CSV', 'error');
+                }
+            });
+
+            // Initial dashboard load from default URL
+            urlInput.value = initialDataUrl;
+            fetchDataFromUrl(initialDataUrl);
+        });
+    </script>
+</body>
+</html>
